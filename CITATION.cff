@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "Se você usar este software, cite-o como abaixo."
+title: "Planejador de Sorriso: medidas sobre foto e relatório para o paciente"
+type: software
+version: 0.1.0
+date-released: 2026-10-19
+doi: 10.6084/m9.figshare.34702800
+license: MIT
+repository-code: "https://github.com/mborille/planejador-sorriso"
+authors:
+  - family-names: Borille
+    given-names: Marcelo Barboza
+    orcid: "https://orcid.org/0009-0000-5422-207X"
+keywords:
+  - planejamento do sorriso
+  - linha média
+  - linha do sorriso
+  - corredor bucal
+  - lentes de contato dentais
+abstract: "Aplicativo HTML de um arquivo só para marcar pontos em uma foto frontal do sorriso e obter proporções dentárias, linha média, linha do sorriso, corredor bucal e relatório para o paciente."

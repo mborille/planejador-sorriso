@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planejador de Sorriso</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: foto grande à esquerda, painel de medição à direita; empilha no celular.
+   Linguagem: Apple (tipografia do sistema, superfícies agrupadas, controles segmentados, azul do sistema). */
+:root {
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --surface-2: #f2f2f7;
+  --line: rgba(60, 60, 67, 0.16);
+  --fg: #1d1d1f;
+  --fg-dim: #6e6e73;
+  --accent: #0071e3;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(0, 113, 227, 0.1);
+  --seg-thumb: #ffffff;
+  --card-c: #8e8e93;
+  --tooth-c: #ff9f0a;
+  --ref-c: #30b0c7;
+  --ok: #248a3d;
+  --warn: #b25000;
+  --bad: #d70015;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 28px rgba(0, 0, 0, 0.06);
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --font-data: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e; --line: rgba(84, 84, 88, 0.55);
+    --fg: #f5f5f7; --fg-dim: #98989d; --accent: #0a84ff; --accent-ink: #ffffff; --accent-soft: rgba(10, 132, 255, 0.2);
+    --seg-thumb: #636366; --card-c: #aeaeb2; --tooth-c: #ff9f0a; --ref-c: #64d2ff;
+    --ok: #30d158; --warn: #ff9f0a; --bad: #ff453a; --shadow: none;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e; --line: rgba(84, 84, 88, 0.55);
+  --fg: #f5f5f7; --fg-dim: #98989d; --accent: #0a84ff; --accent-ink: #ffffff; --accent-soft: rgba(10, 132, 255, 0.2);
+  --seg-thumb: #636366; --card-c: #aeaeb2; --tooth-c: #ff9f0a; --ref-c: #64d2ff;
+  --ok: #30d158; --warn: #ff9f0a; --bad: #ff453a; --shadow: none;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 15px/1.47 var(--font-body); -webkit-font-smoothing: antialiased;
+  padding-block: 40px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1160px; margin: 0 auto; display: grid; gap: 24px; }
+header h1 { font: 700 40px/1.08 var(--font-display); letter-spacing: -0.022em; margin: 0 0 10px; text-wrap: balance; }
+header p { margin: 0; color: var(--fg-dim); font-size: 17px; line-height: 1.47; max-width: 56ch; }
+.example-banner {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  padding: 12px 16px; border-radius: 14px; color: var(--fg);
+  background: var(--accent-soft); font-size: 14px;
+}
+.example-banner[hidden] { display: none; }
+.app { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 880px) { .app { grid-template-columns: minmax(0, 1fr); } header h1 { font-size: 34px; } }
+.col { display: grid; gap: 20px; min-width: 0; }
+.panel { background: var(--surface); border-radius: 20px; padding: 22px; min-width: 0; box-shadow: var(--shadow); }
+.panel h2 { font: 600 19px/1.2 var(--font-display); letter-spacing: -0.012em; margin: 0 0 16px; color: var(--fg); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+button, .btn, select, input[type="text"], input[type="number"] {
+  font: inherit; color: var(--fg); background: var(--surface-2); border: 0;
+  border-radius: 10px; padding: 8px 14px; min-height: 40px;
+}
+button, .btn {
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--accent-soft); color: var(--accent); font-weight: 500; border-radius: 980px; padding: 8px 18px;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+button:hover, .btn:hover { opacity: 0.82; }
+button:active, .btn:active { transform: scale(0.98); }
+button:focus-visible, .btn:focus-within, input:focus-visible, select:focus-visible, canvas:focus-visible, summary:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 1px;
+}
+button.primary { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.seg { display: flex; gap: 2px; padding: 2px; margin-bottom: 14px; background: var(--surface-2); border-radius: 11px; }
+.seg button {
+  flex: 1 1 0; min-width: 0; background: transparent; color: var(--fg); border-radius: 9px; padding: 7px 8px;
+  font-size: 14px; font-weight: 500; min-height: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.seg button[aria-pressed="true"] { background: var(--seg-thumb); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.04); font-weight: 600; }
+.seg button:hover { opacity: 1; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.dot.card { background: var(--card-c); } .dot.tooth { background: var(--tooth-c); } .dot.ref { background: var(--ref-c); }
+.step { font-size: 12px; color: var(--fg-dim); font-weight: 500; }
+.stage { position: relative; background: #000; border-radius: 14px; overflow: hidden; }
+canvas#view { display: block; width: 100%; touch-action: none; cursor: crosshair; }
+.hint { margin: 12px 2px 0; color: var(--fg-dim); font-size: 14px; min-height: 20px; }
+.tips summary { cursor: pointer; font: 600 17px/1.3 var(--font-display); letter-spacing: -0.01em; list-style: none; display: flex; justify-content: space-between; align-items: center; border-radius: 8px; }
+.tips summary::-webkit-details-marker { display: none; }
+.tips summary::after { content: "›"; font-size: 24px; color: var(--fg-dim); transition: transform 0.2s ease; }
+.tips details[open] summary::after { transform: rotate(90deg); }
+.tips ul { margin: 12px 0 0; padding-left: 18px; color: var(--fg-dim); font-size: 15px; }
+.tips li { margin: 5px 0; }
+
+.swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sw { border-radius: 14px; overflow: hidden; background: var(--surface-2); }
+.sw .chip { height: 96px; background: var(--surface-2); }
+.sw .cap { padding: 8px 12px; font-size: 13px; color: var(--fg-dim); display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.sw .cap b { color: var(--fg); font-family: var(--font-data); font-weight: 500; font-size: 12px; }
+.de-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 20px 0 10px; }
+.de-num { font: 600 60px/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.de-unit { color: var(--fg-dim); font-size: 15px; font-weight: 500; }
+.pill { padding: 4px 12px; border-radius: 99px; font-size: 13px; font-weight: 600; background: color-mix(in srgb, currentColor 14%, transparent); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); } .pill.none { color: var(--fg-dim); }
+.scale { position: relative; height: 6px; background: var(--surface-2); border-radius: 3px; margin: 8px 0 26px; }
+.scale .fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--fg-dim); }
+.scale .fill.ok { background: var(--ok); } .scale .fill.warn { background: var(--warn); } .scale .fill.bad { background: var(--bad); }
+.scale .tick { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 1px; background: var(--fg); opacity: 0.35; }
+.scale .tick span { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); font: 12px var(--font-body); color: var(--fg-dim); white-space: nowrap; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 9px 4px; border-bottom: 0.5px solid var(--line); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+th:first-child, td:first-child { text-align: left; }
+th { font: 500 12px var(--font-body); color: var(--fg-dim); }
+td { font: 15px var(--font-display); }
+td:first-child { color: var(--fg-dim); font-size: 14px; }
+ul.warns { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+ul.warns li { padding: 10px 12px 10px 34px; position: relative; background: var(--surface-2); font-size: 14px; border-radius: 12px; }
+ul.warns li::before { content: ""; position: absolute; left: 14px; top: 17px; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+ul.warns li.good::before { background: var(--ok); }
+.mono { font-family: var(--font-data); font-size: 12px; color: var(--fg-dim); }
+.fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.fields label, .field { display: grid; gap: 6px; font-size: 13px; color: var(--fg-dim); }
+.fields input, .field input, .field select { width: 100%; color: var(--fg); font-size: 16px; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
+.row > * { min-width: 0; }
+input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 40px; background: transparent; padding: 0; }
+input[type="checkbox"] { accent-color: var(--accent); width: 18px; height: 18px; }
+input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.note { color: var(--fg-dim); font-size: 13px; line-height: 1.45; margin: 12px 0 0; }
+textarea#csvBox { width: 100%; min-height: 92px; font: 12px/1.45 var(--font-data); color: var(--fg); background: var(--surface-2); border: 0; border-radius: 12px; padding: 12px; resize: vertical; margin-top: 12px; }
+figure.report { margin: 16px 0 0; }
+figure.report img { width: 100%; max-width: 420px; height: auto; border-radius: 12px; display: block; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12); }
+figure.report figcaption { color: var(--fg-dim); font-size: 13px; margin-top: 8px; }
+.empty { color: var(--fg-dim); font-size: 14px; margin: 0; }
+@media (prefers-reduced-motion: no-preference) { .scale .fill { transition: width 0.3s ease; } }
+@media (prefers-reduced-motion: reduce) { button, .btn, .tips summary::after { transition: none; } }
+
+.banner { display: flex; gap: 10px; align-items: flex-start; padding: 12px 16px; border-radius: 14px; background: var(--accent-soft); font-size: 14px; }
+.banner.warn { background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.banner[hidden] { display: none; }
+.stage { max-height: 72vh; overflow: auto; background: #101012; }
+canvas#view { width: 100%; max-width: none; }
+.empty-stage { display: grid; place-items: center; text-align: center; gap: 12px; padding: 56px 20px; color: var(--fg-dim); min-height: 260px; border: 1.5px dashed var(--line); border-radius: 14px; }
+.empty-stage[hidden] { display: none; }
+.empty-stage.drag { border-color: var(--accent); background: var(--accent-soft); }
+.nowrap { white-space: nowrap; }
+.curstep { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: var(--surface-2); }
+.curstep b { display: block; font: 600 17px var(--font-display); letter-spacing: -0.01em; }
+.curstep span { color: var(--fg-dim); font-size: 14px; }
+.curstep .btnrow button { min-height: 36px; padding: 6px 14px; font-size: 14px; }
+.btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
+.ghead { font: 600 12px var(--font-body); color: var(--fg-dim); text-transform: uppercase; letter-spacing: 0.06em; margin: 16px 0 6px; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+@media (max-width: 560px) { .steps { grid-template-columns: minmax(0, 1fr); } }
+.steps button { width: 100%; justify-content: flex-start; background: transparent; color: var(--fg); font-weight: 400; font-size: 14px; border-radius: 10px; padding: 6px 10px; min-height: 36px; text-align: left; }
+.steps button.cur { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.steps .st { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--fg-dim); flex: none; }
+.steps .done .st { background: var(--ok); border-color: var(--ok); }
+.mrow { display: grid; gap: 4px; padding: 14px 0; border-bottom: 0.5px solid var(--line); }
+.mrow:last-child { border-bottom: 0; }
+.mrow .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.mrow .lab { color: var(--fg-dim); font-size: 14px; }
+.mrow .val { font: 600 22px var(--font-display); letter-spacing: -0.015em; font-variant-numeric: tabular-nums; }
+.mrow .ref { color: var(--fg-dim); font-size: 12.5px; }
+.mhead { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.est { font-size: 12.5px; color: var(--warn); margin: 8px 0 0; }
+.zoomrow { display: flex; gap: 8px; align-items: center; }
+.zoomrow span { color: var(--fg-dim); font-size: 13px; min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+figure.report img { max-width: 100%; }
+#printArea { display: none; }
+@media print {
+  body > .wrap, .wrap { display: none !important; }
+  #printArea { display: block !important; }
+  #printArea img { width: 100%; height: auto; }
+  body { padding: 0; background: #fff; }
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Planejador de Sorriso</h1>
+    <p>Marque na foto os pontos do rosto e dos dentes. O programa calcula proporções, linha média, linha do sorriso e corredor bucal, e monta um relatório para o paciente.</p>
+  </header>
+
+  <div class="banner" role="note"><span><strong>A foto fica no seu navegador.</strong> Nada é enviado para servidor. Use uma foto frontal, com a cabeça reta, e marque os pontos com zoom.</span></div>
+  <div class="banner warn" id="exBanner" hidden role="note"><span><strong>Imagem de exemplo.</strong> É uma ilustração com pontos já marcados, só para mostrar o resultado. Carregue uma foto sua para medir um caso.</span></div>
+
+  <div class="app">
+    <section class="panel" aria-labelledby="h-foto">
+      <h2 id="h-foto">Foto</h2>
+      <div class="toolbar">
+        <label class="btn primary" for="file">Carregar foto</label>
+        <input id="file" type="file" accept="image/*">
+        <button type="button" id="btnEx">Usar exemplo</button>
+        <span class="zoomrow">
+          <button type="button" id="zOut" aria-label="Diminuir zoom">−</button>
+          <span id="zVal">100%</span>
+          <button type="button" id="zIn" aria-label="Aumentar zoom">+</button>
+        </span>
+        <button type="button" id="btnClear">Limpar marcações</button>
+      </div>
+      <div class="empty-stage" id="empty">
+        <strong>Solte a foto aqui</strong>
+        <span>ou use Carregar foto. Aceita JPG, PNG e HEIC convertido pelo aparelho.</span>
+      </div>
+      <div class="stage" id="stage" hidden><canvas id="view" tabindex="0" aria-label="Foto para marcação dos pontos"></canvas></div>
+      <div class="curstep" id="curstep" hidden>
+        <div><b id="curT"></b><span id="curH"></span></div>
+        <div class="btnrow"><button type="button" id="btnUndo">Desfazer</button><button type="button" id="btnSkip">Pular</button></div>
+      </div>
+      <div id="stepsBox"></div>
+    </section>
+
+    <div class="col">
+      <section class="panel" aria-labelledby="h-med">
+        <div class="mhead"><h2 id="h-med" style="margin:0">Medidas</h2></div>
+        <div class="fields" style="grid-template-columns: 1fr 1fr; margin: 16px 0 4px">
+          <label for="pac">Paciente (opcional)<input id="pac" type="text" autocomplete="off" placeholder="Nome"></label>
+          <label for="mmReal">Largura real do 11 ou 21, em mm<input id="mmReal" type="text" inputmode="decimal" autocomplete="off" placeholder="8,5 se vazio"></label>
+        </div>
+        <p class="est" id="estNote" hidden>Escala estimada com incisivo central de 8,5 mm. Informe a medida real para milímetros mais fiéis.</p>
+        <div id="metrics"><p class="empty">Marque os pontos para ver as medidas.</p></div>
+        <p class="note">Valores de referência vêm da literatura e servem de orientação. A decisão clínica é sua.</p>
+      </section>
+      <section class="panel" aria-labelledby="h-rel">
+        <h2 id="h-rel">Relatório</h2>
+        <div class="btnrow">
+          <button type="button" id="btnPng" hidden>Baixar PNG</button>
+          <button type="button" id="btnPrint" hidden>Imprimir ou salvar PDF</button>
+          <button type="button" id="btnCopy">Copiar medidas</button>
+        </div>
+        <textarea id="csvBox" hidden readonly></textarea>
+        <figure class="report"><img id="repImg" alt="Relatório do planejamento do sorriso" hidden><figcaption id="repCap">O relatório aparece aqui depois das marcações.</figcaption></figure>
+      </section>
+      <section class="panel tips">
+        <details><summary>Como marcar</summary>
+          <ul>
+            <li>Tudo é opcional. O programa calcula o que for possível com os pontos que você marcar.</li>
+            <li>Clique em cada ponto na ordem da lista. Para os dentes, arraste um retângulo do limite gengival até a borda incisal, na largura máxima visível.</li>
+            <li>Depois de marcado, arraste qualquer ponto para ajustar. Para ajustar os cantos de um dente, clique primeiro no nome dele na lista e arraste o canto. Arrastar em outro lugar redesenha esse dente.</li>
+            <li>Sem escala real, a conversão para milímetros usa 8,5 mm para o incisivo central. Informe a largura real para corrigir.</li>
+            <li>Fotos com a cabeça inclinada ou em ângulo distorcem proporções e linhas.</li>
+          </ul>
+        </details>
+      </section>
+    </div>
+  </div>
+</div>
+<div id="printArea"><img id="printImg" alt=""></div>
+
+<script>
+(function () {
+  'use strict';
+  var CAN_DOWNLOAD = true;
+  var $ = function (id) { return document.getElementById(id); };
+  var STEPS = [
+    { k: 'pupD', g: 'Rosto', t: 'p', l: 'Pupila direita do paciente', h: 'Fica do lado esquerdo da tela.' },
+    { k: 'pupE', g: 'Rosto', t: 'p', l: 'Pupila esquerda do paciente', h: 'Fica do lado direito da tela.' },
+    { k: 'midT', g: 'Rosto', t: 'p', l: 'Linha média facial, ponto superior', h: 'Entre as sobrancelhas.' },
+    { k: 'midB', g: 'Rosto', t: 'p', l: 'Linha média facial, ponto inferior', h: 'Centro do mento. Se não aparece, pule: a linha sai das pupilas.' },
+    { k: 'comD', g: 'Sorriso', t: 'p', l: 'Comissura direita do paciente', h: 'Canto da boca, lado esquerdo da tela.' },
+    { k: 'comE', g: 'Sorriso', t: 'p', l: 'Comissura esquerda do paciente', h: 'Canto da boca, lado direito da tela.' },
+    { k: 'lip', g: 'Sorriso', t: 'p', l: 'Margem do lábio superior', h: 'Borda inferior do lábio, na linha média, sobre os incisivos centrais.' },
+    { k: 'denD', g: 'Sorriso', t: 'p', l: 'Limite distal da dentição, direito', h: 'Borda externa do dente mais posterior visível, lado esquerdo da tela.' },
+    { k: 'denE', g: 'Sorriso', t: 'p', l: 'Limite distal da dentição, esquerdo', h: 'Borda externa do dente mais posterior visível, lado direito da tela.' },
+    { k: 'cuspD', g: 'Dentes', t: 'p', l: 'Ponta do canino direito', h: 'Ponta da cúspide, lado esquerdo da tela.' },
+    { k: 'cuspE', g: 'Dentes', t: 'p', l: 'Ponta do canino esquerdo', h: 'Ponta da cúspide, lado direito da tela.' },
+    { k: 'b13', g: 'Dentes', t: 'b', n: '13', l: 'Dente 13', h: 'Arraste um retângulo do limite gengival à borda incisal, na largura máxima.' },
+    { k: 'b12', g: 'Dentes', t: 'b', n: '12', l: 'Dente 12', h: 'Arraste um retângulo sobre a coroa.' },
+    { k: 'b11', g: 'Dentes', t: 'b', n: '11', l: 'Dente 11', h: 'Arraste um retângulo sobre a coroa.' },
+    { k: 'b21', g: 'Dentes', t: 'b', n: '21', l: 'Dente 21', h: 'Arraste um retângulo sobre a coroa.' },
+    { k: 'b22', g: 'Dentes', t: 'b', n: '22', l: 'Dente 22', h: 'Arraste um retângulo sobre a coroa.' },
+    { k: 'b23', g: 'Dentes', t: 'b', n: '23', l: 'Dente 23', h: 'Arraste um retângulo sobre a coroa.' }
+  ];
+  var COL = { Rosto: '#64d2ff', Sorriso: '#ff375f', Dentes: '#ff9f0a' };
+  var S = { w: 0, h: 0, pts: {}, box: {}, cur: 0, zoom: 1, drag: null, example: false, has: false };
+  var base = document.createElement('canvas');
+  var view = $('view'), ctx = view.getContext('2d');
+  var lastMetrics = [], lastPng = '';
+
+  function f(n, d) { return n.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  function nb(b) { return { x0: Math.min(b.x0, b.x1), x1: Math.max(b.x0, b.x1), y0: Math.min(b.y0, b.y1), y1: Math.max(b.y0, b.y1) }; }
+  function stepOf(k) { for (var i = 0; i < STEPS.length; i++) if (STEPS[i].k === k) return STEPS[i]; }
+  function done(s) { return s.t === 'p' ? !!S.pts[s.k] : !!S.box[s.k]; }
+
+  /* ---------- imagem ---------- */
+  function resetMarks() { S.pts = {}; S.box = {}; S.cur = 0; S.example = false; }
+  function afterImage() {
+    S.has = true; view.width = S.w; view.height = S.h;
+    $('empty').hidden = true; $('stage').hidden = false; $('curstep').hidden = false;
+    $('exBanner').hidden = !S.example; setZoom(1); refresh();
+  }
+  function loadFile(file) {
+    if (!file) return;
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onload = function () {
+      var sc = Math.min(1, 1800 / Math.max(im.naturalWidth, im.naturalHeight));
+      S.w = Math.round(im.naturalWidth * sc); S.h = Math.round(im.naturalHeight * sc);
+      base.width = S.w; base.height = S.h; base.getContext('2d').drawImage(im, 0, 0, S.w, S.h);
+      URL.revokeObjectURL(url); resetMarks(); afterImage();
+    };
+    im.onerror = function () { alert('Não consegui abrir essa imagem.'); };
+    im.src = url;
+  }
+  function drawExample() {
+    var W = 1200, H = 800; S.w = W; S.h = H; base.width = W; base.height = H;
+    var c = base.getContext('2d');
+    var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#e9c4a6'); g.addColorStop(1, '#d9ad8b');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.strokeStyle = 'rgba(90,50,30,.35)'; c.lineWidth = 5;
+    [[330, 205], [770, 205]].forEach(function (p) { c.beginPath(); c.moveTo(p[0] - 80, p[1] + 8); c.quadraticCurveTo(p[0], p[1] - 30, p[0] + 80, p[1] + 8); c.stroke(); });
+    [[430, 260], [770, 262]].forEach(function (p) {
+      c.fillStyle = '#f7f2ee'; c.beginPath(); c.ellipse(p[0], p[1], 62, 30, 0, 0, 7); c.fill();
+      c.fillStyle = '#5b3a29'; c.beginPath(); c.arc(p[0], p[1], 21, 0, 7); c.fill();
+      c.fillStyle = '#000'; c.beginPath(); c.arc(p[0], p[1], 9, 0, 7); c.fill();
+    });
+    c.strokeStyle = 'rgba(120,70,50,.45)'; c.lineWidth = 6; c.beginPath(); c.moveTo(585, 300); c.quadraticCurveTo(560, 410, 575, 440); c.quadraticCurveTo(600, 455, 625, 440); c.stroke();
+    // boca
+    c.fillStyle = '#4a1f1f'; c.beginPath(); c.moveTo(330, 545); c.quadraticCurveTo(600, 480, 880, 548); c.quadraticCurveTo(600, 700, 330, 545); c.fill();
+    function tooth(x0, y0, x1, y1, col) {
+      c.fillStyle = col; c.beginPath(); var r = 14;
+      c.moveTo(x0 + 3, y0); c.lineTo(x1 - 3, y0); c.lineTo(x1, y1 - r); c.quadraticCurveTo(x1, y1, x1 - r, y1); c.lineTo(x0 + r, y1); c.quadraticCurveTo(x0, y1, x0, y1 - r); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(120,100,80,.5)'; c.lineWidth = 2; c.stroke();
+    }
+    tooth(352, 545, 405, 596, '#e0d5c4'); tooth(405, 545, 464, 597, '#e6dccd'); tooth(756, 545, 809, 598, '#e6dccd'); tooth(809, 545, 858, 596, '#e0d5c4');
+    var T = EX_BOXES; Object.keys(T).forEach(function (k) { var b = T[k]; tooth(b[0], b[1], b[2], b[3], '#f6f1e6'); });
+    c.fillStyle = '#c96b6b'; c.beginPath(); c.moveTo(330, 548); c.quadraticCurveTo(600, 484, 880, 551); c.lineTo(880, 520); c.quadraticCurveTo(600, 440, 330, 518); c.fill();
+    // lábio superior sobre a gengiva: recorte para que a margem fique na altura de 'lip'
+    c.fillStyle = '#c98a7c'; c.beginPath(); c.moveTo(300, 540); c.quadraticCurveTo(600, 455, 910, 545); c.lineTo(910, 528);
+    c.quadraticCurveTo(600, 528, 300, 520); c.fill();
+    c.fillStyle = '#b97468'; c.beginPath(); c.moveTo(335, 560); c.quadraticCurveTo(600, 760, 875, 565); c.quadraticCurveTo(600, 665, 335, 560); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.88)'; c.font = '600 22px -apple-system, Helvetica, Arial, sans-serif'; c.fillText('Ilustração de exemplo', 24, 772);
+  }
+  var EX_BOXES = { b13: [464, 522, 494, 600], b12: [494, 520, 540, 597], b11: [540, 515, 610, 603], b21: [610, 515, 680, 603], b22: [680, 520, 726, 597], b23: [726, 522, 756, 600] };
+  function useExample() {
+    drawExample(); resetMarks(); S.example = true;
+    var P = { pupD: [430, 260], pupE: [770, 262], midT: [600, 170], midB: [600, 770], comD: [330, 545], comE: [880, 548], lip: [610, 528], denD: [352, 565], denE: [858, 565], cuspD: [479, 600], cuspE: [741, 600] };
+    Object.keys(P).forEach(function (k) { S.pts[k] = { x: P[k][0], y: P[k][1] }; });
+    Object.keys(EX_BOXES).forEach(function (k) { var b = EX_BOXES[k]; S.box[k] = { x0: b[0], y0: b[1], x1: b[2], y1: b[3] }; });
+    S.cur = STEPS.length - 1; afterImage();
+  }
+
+  /* ---------- zoom ---------- */
+  function setZoom(z) {
+    S.zoom = Math.max(1, Math.min(4, z)); view.style.width = (100 * S.zoom) + '%'; $('zVal').textContent = Math.round(S.zoom * 100) + '%';
+  }
+
+  /* ---------- desenho ---------- */
+  function overlay(c, W, H, report) {
+    var u = W / 1000, P = S.pts, B = S.box, k;
+    function line(a, b, col, dash, w) {
+      if (!a || !b) return; c.save(); c.strokeStyle = col; c.lineWidth = (w || 2) * Math.max(1, u); if (dash) c.setLineDash([8 * u, 6 * u]);
+      c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); c.restore();
+    }
+    function ext(a, b) { var dx = b.x - a.x, dy = b.y - a.y, L = 1.0; return [{ x: a.x - dx * 0.25, y: a.y - dy * 0.25 }, { x: b.x + dx * 0.25, y: b.y + dy * 0.25 }]; }
+    if (P.pupD && P.pupE) { var e = ext(P.pupD, P.pupE); line(e[0], e[1], COL.Rosto, true); }
+    if (P.comD && P.comE) { var e2 = ext(P.comD, P.comE); line(e2[0], e2[1], COL.Sorriso, true); }
+    if (P.cuspD && P.cuspE) { var e3 = ext(P.cuspD, P.cuspE); line(e3[0], e3[1], COL.Dentes, true); }
+    var M = metricsGeom();
+    if (M.facial) line({ x: M.facial(0), y: 0 }, { x: M.facial(H), y: H }, 'rgba(255,255,255,.9)', true);
+    if (M.dentalX != null) line({ x: M.dentalX, y: M.dentalY - 120 * u }, { x: M.dentalX, y: M.dentalY + 120 * u }, '#ffd60a', false, 2);
+    if (P.lip) line({ x: P.lip.x - 120 * u, y: P.lip.y }, { x: P.lip.x + 120 * u, y: P.lip.y }, COL.Sorriso, false);
+    var hr = Math.max(4, W / 230) * (report ? 0.8 : 1);
+    STEPS.forEach(function (s) {
+      if (s.t === 'b' && B[s.k]) {
+        var b = nb(B[s.k]); c.save(); c.strokeStyle = COL.Dentes; c.lineWidth = 2 * Math.max(1, u); c.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+        c.fillStyle = 'rgba(255,159,10,.14)'; c.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+        c.fillStyle = '#fff'; c.font = '600 ' + Math.round(14 * u + 4) + 'px -apple-system, Helvetica, Arial, sans-serif'; c.textAlign = 'center';
+        c.fillText(s.n, (b.x0 + b.x1) / 2, b.y0 - 6 * u); c.restore();
+        if (!report) { [[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1]].forEach(function (q) { dot(c, q[0], q[1], hr * 0.8, COL.Dentes); }); }
+      }
+      if (s.t === 'p' && P[s.k]) dot(c, P[s.k].x, P[s.k].y, hr, COL[s.g]);
+    });
+    if (S.drag && S.drag.cur) { var cb = S.drag.cur; c.save(); c.strokeStyle = '#fff'; c.setLineDash([6, 4]); c.strokeRect(Math.min(cb.x0, cb.x1), Math.min(cb.y0, cb.y1), Math.abs(cb.x1 - cb.x0), Math.abs(cb.y1 - cb.y0)); c.restore(); }
+  }
+  function dot(c, x, y, r, col) {
+    c.save(); c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = Math.max(1.5, r / 3);
+    c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke(); c.restore();
+  }
+  function render() {
+    if (!S.has) return; ctx.clearRect(0, 0, S.w, S.h); ctx.drawImage(base, 0, 0); overlay(ctx, S.w, S.h, false);
+  }
+
+  /* ---------- geometria e medidas ---------- */
+  function angle(a, b) { var l = a.x <= b.x ? a : b, r = a.x <= b.x ? b : a; return Math.atan2(r.y - l.y, r.x - l.x) * 180 / Math.PI; }
+  function boxes() { var B = {}; ['13', '12', '11', '21', '22', '23'].forEach(function (n) { if (S.box['b' + n]) B[n] = nb(S.box['b' + n]); }); return B; }
+  function metricsGeom() {
+    var P = S.pts, B = boxes(), r = {};
+    if (P.midT && P.midB && Math.abs(P.midB.y - P.midT.y) > 10) r.facial = function (y) { return P.midT.x + (y - P.midT.y) * (P.midB.x - P.midT.x) / (P.midB.y - P.midT.y); };
+    else if (P.pupD && P.pupE) {
+      var dx = P.pupE.x - P.pupD.x, dy = P.pupE.y - P.pupD.y, px = -dy, py = dx; if (py < 0) { px = -px; py = -py; }
+      var mx = (P.pupD.x + P.pupE.x) / 2, my = (P.pupD.y + P.pupE.y) / 2;
+      if (py > 1e-6) r.facial = function (y) { return mx + (y - my) * px / py; };
+    }
+    if (B['11'] && B['21']) { r.dentalX = (B['11'].x1 + B['21'].x0) / 2; r.dentalY = (B['11'].y0 + B['11'].y1 + B['21'].y0 + B['21'].y1) / 4; }
+    return r;
+  }
+  function compute() {
+    var P = S.pts, B = boxes(), R = [], note = false, mm = null;
+    var cws = ['11', '21'].filter(function (n) { return B[n]; }).map(function (n) { return B[n].x1 - B[n].x0; });
+    if (cws.length) {
+      var avg = cws.reduce(function (a, b) { return a + b; }, 0) / cws.length, real = parseFloat(($('mmReal').value || '').replace(',', '.'));
+      if (real > 0) mm = real / avg; else { mm = 8.5 / avg; note = true; }
+    }
+    ['11', '21'].forEach(function (n) {
+      if (!B[n]) return; var w = B[n].x1 - B[n].x0, h = B[n].y1 - B[n].y0, r = w / h * 100, ok = r >= 75 && r <= 85;
+      R.push({ lab: 'Largura / altura do ' + n, val: f(r, 0) + ' %', st: ok ? 'ok' : 'warn', ref: 'Referência: 75 a 85 %', plain: 'A largura do dente ' + n + ' é ' + f(r, 0) + ' % da altura (referência de 75 a 85 %).' });
+    });
+    function ratio(a, b) { return B[a] && B[b] ? (B[a].x1 - B[a].x0) / (B[b].x1 - B[b].x0) * 100 : null; }
+    var rd = [ratio('12', '11'), ratio('13', '12')], re = [ratio('22', '21'), ratio('23', '22')];
+    var refw = 'Áurea 62 %, prata 66 %, RED 70 %';
+    if (rd[0] != null) R.push({ lab: 'Larguras aparentes, lado direito', val: '12/11 ' + f(rd[0], 0) + ' %' + (rd[1] != null ? ' · 13/12 ' + f(rd[1], 0) + ' %' : ''), st: null, ref: refw, plain: 'No lado direito, o 12 tem ' + f(rd[0], 0) + ' % da largura do 11' + (rd[1] != null ? ' e o 13 tem ' + f(rd[1], 0) + ' % da largura do 12.' : '.') });
+    if (re[0] != null) R.push({ lab: 'Larguras aparentes, lado esquerdo', val: '22/21 ' + f(re[0], 0) + ' %' + (re[1] != null ? ' · 23/22 ' + f(re[1], 0) + ' %' : ''), st: null, ref: refw, plain: 'No lado esquerdo, o 22 tem ' + f(re[0], 0) + ' % da largura do 21' + (re[1] != null ? ' e o 23 tem ' + f(re[1], 0) + ' % da largura do 22.' : '.') });
+    var G = metricsGeom();
+    if (G.facial && G.dentalX != null && mm) {
+      var dpx = G.dentalX - G.facial(G.dentalY), dmm = dpx * mm, ad = Math.abs(dmm);
+      var side = ad < 0.05 ? 'centrada' : (dmm > 0 ? 'para a esquerda do paciente' : 'para a direita do paciente');
+      R.push({ lab: 'Linha média dental x facial', val: ad < 0.05 ? 'Centrada' : f(ad, 1) + ' mm', st: ad <= 2 ? 'ok' : 'warn', ref: 'Desvio perceptível a partir de cerca de 2 mm (Kokich, 1999)' + (ad < 0.05 ? '' : ' · ' + side), plain: ad < 0.05 ? 'A linha média dos dentes coincide com a linha média do rosto.' : 'A linha média dos dentes está ' + f(ad, 1) + ' mm ' + side + ' em relação ao centro do rosto.' });
+    }
+    var ang = [];
+    if (P.pupD && P.pupE) ang.push(['Pupilas', angle(P.pupD, P.pupE)]);
+    if (P.comD && P.comE) ang.push(['Comissuras', angle(P.comD, P.comE)]);
+    if (P.cuspD && P.cuspE) ang.push(['Caninos', angle(P.cuspD, P.cuspE)]);
+    if (ang.length >= 2) {
+      var vals = ang.map(function (a) { return a[1]; }), spread = Math.max.apply(null, vals) - Math.min.apply(null, vals);
+      R.push({ lab: 'Paralelismo das linhas', val: f(spread, 1) + '°', st: spread <= 2 ? 'ok' : 'warn', ref: ang.map(function (a) { return a[0] + ' ' + f(a[1], 1) + '°'; }).join(' · ') + ' · referência até 2° (Kokich, 1999)', plain: 'A maior diferença de inclinação entre as linhas medidas é de ' + f(spread, 1) + '°.' });
+    }
+    if (P.lip && B['11'] && B['21']) {
+      var top = (B['11'].y0 + B['21'].y0) / 2, bot = (B['11'].y1 + B['21'].y1) / 2, shown = (bot - P.lip.y) / (bot - top) * 100, cls, exposed = '';
+      if (shown > 100) { cls = 'Alta'; exposed = ' · gengiva exposta ' + f((top - P.lip.y) * mm, 1) + ' mm'; } else if (shown >= 75) cls = 'Média'; else cls = 'Baixa';
+      R.push({ lab: 'Linha do sorriso', val: cls, st: null, ref: f(Math.max(0, Math.min(shown, 100)), 0) + ' % da coroa do incisivo visível' + exposed + ' · classes de Tjan (1984)', plain: 'Linha do sorriso ' + cls.toLowerCase() + ': aparece ' + f(Math.max(0, Math.min(shown, 100)), 0) + ' % da coroa dos incisivos centrais' + (exposed ? ' e há ' + f((top - P.lip.y) * mm, 1) + ' mm de gengiva visível.' : '.') });
+    }
+    if (P.comD && P.comE && P.denD && P.denE) {
+      var cl = Math.min(P.comD.x, P.comE.x), cr = Math.max(P.comD.x, P.comE.x), dl = Math.min(P.denD.x, P.denE.x), dr = Math.max(P.denD.x, P.denE.x), sw = cr - cl;
+      if (sw > 10) {
+        var tot = (sw - (dr - dl)) / sw * 100, lf = (dl - cl) / sw * 100, rg = (cr - dr) / sw * 100;
+        R.push({ lab: 'Corredor bucal', val: f(tot, 0) + ' %', st: tot >= 0 && tot <= 15 ? 'ok' : 'warn', ref: 'Direito ' + f(lf, 0) + ' % · esquerdo ' + f(rg, 0) + ' % · orientação: cerca de 2 a 15 %', plain: 'O espaço escuro nos cantos do sorriso soma ' + f(tot, 0) + ' % da largura do sorriso.' });
+      }
+    }
+    return { rows: R, est: note && R.length > 0, mm: mm };
+  }
+
+  /* ---------- interface ---------- */
+  function refresh() {
+    render(); stepsUI(); var M = compute(); lastMetrics = M.rows;
+    $('estNote').hidden = !M.est;
+    var html = '';
+    M.rows.forEach(function (r) {
+      var pill = r.st ? '<span class="pill ' + r.st + '">' + (r.st === 'ok' ? 'Dentro' : 'Fora') + '</span>' : '';
+      html += '<div class="mrow"><div class="top"><span class="lab">' + r.lab + '</span>' + pill + '</div><div class="val">' + r.val + '</div><div class="ref">' + r.ref + '</div></div>';
+    });
+    $('metrics').innerHTML = html || '<p class="empty">Marque os pontos para ver as medidas.</p>';
+    buildReport();
+  }
+  function stepsUI() {
+    var s = STEPS[S.cur];
+    $('curT').textContent = s.l; $('curH').textContent = s.h;
+    var html = '', g = '';
+    STEPS.forEach(function (st, i) {
+      if (st.g !== g) { if (g) html += '</ul>'; g = st.g; html += '<div class="ghead">' + g + '</div><ul class="steps">'; }
+      html += '<li><button type="button" data-i="' + i + '" class="' + (i === S.cur ? 'cur ' : '') + (done(st) ? 'done' : '') + '"><span class="st"></span>' + st.l + '</button></li>';
+    });
+    $('stepsBox').innerHTML = html + '</ul>';
+  }
+  function advance() {
+    for (var i = 1; i <= STEPS.length; i++) { var j = (S.cur + i) % STEPS.length; if (!done(STEPS[j])) { S.cur = j; return; } }
+    S.cur = Math.min(S.cur + 1, STEPS.length - 1);
+  }
+  function toCanvas(e) {
+    var r = view.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * view.width / r.width, y: (e.clientY - r.top) * view.height / r.height };
+  }
+  function hit(p) {
+    var tol = Math.max(14, S.w / 55), best = null, bd = tol;
+    STEPS.forEach(function (s) {
+      if (s.t === 'p' && S.pts[s.k]) { var d = Math.hypot(S.pts[s.k].x - p.x, S.pts[s.k].y - p.y); if (d < bd) { bd = d; best = { type: 'pt', k: s.k }; } }
+      if (s.t === 'b' && S.box[s.k] && (STEPS[S.cur].t === 'p' || STEPS[S.cur].k === s.k)) { var b = nb(S.box[s.k]); [['x0', 'y0'], ['x1', 'y0'], ['x0', 'y1'], ['x1', 'y1']].forEach(function (q) { var d2 = Math.hypot(b[q[0]] - p.x, b[q[1]] - p.y); if (d2 < bd) { bd = d2; best = { type: 'corner', k: s.k, cx: q[0], cy: q[1] }; } }); }
+    });
+    return best;
+  }
+  view.addEventListener('pointerdown', function (e) {
+    if (!S.has) return; e.preventDefault(); view.setPointerCapture(e.pointerId);
+    var p = toCanvas(e), h = hit(p), s = STEPS[S.cur];
+    if (h) {
+      if (h.type === 'corner') { var b = nb(S.box[h.k]); S.box[h.k] = b; }
+      S.drag = h; return;
+    }
+    if (s.t === 'p') { S.pts[s.k] = { x: p.x, y: p.y }; advance(); S.example = false; $('exBanner').hidden = true; refresh(); }
+    else { S.drag = { type: 'new', k: s.k, ax: p.x, ay: p.y, cur: { x0: p.x, y0: p.y, x1: p.x, y1: p.y } }; }
+  });
+  view.addEventListener('pointermove', function (e) {
+    if (!S.drag) return; var p = toCanvas(e), d = S.drag;
+    if (d.type === 'pt') { S.pts[d.k] = { x: p.x, y: p.y }; }
+    else if (d.type === 'corner') { S.box[d.k][d.cx] = p.x; S.box[d.k][d.cy] = p.y; }
+    else { d.cur = { x0: d.ax, y0: d.ay, x1: p.x, y1: p.y }; }
+    render(); if (d.type !== 'new') { var M = compute(); lastMetrics = M.rows; }
+  });
+  function endDrag(e) {
+    if (!S.drag) return; var d = S.drag; S.drag = null;
+    if (d.type === 'new') {
+      var c = d.cur; if (Math.abs(c.x1 - c.x0) > 8 && Math.abs(c.y1 - c.y0) > 8) { S.box[d.k] = nb(c); advance(); }
+    } else if (d.type === 'corner') S.box[d.k] = nb(S.box[d.k]);
+    S.example = false; $('exBanner').hidden = true; refresh();
+  }
+  view.addEventListener('pointerup', endDrag); view.addEventListener('pointercancel', endDrag);
+
+  $('stepsBox').addEventListener('click', function (e) { var b = e.target.closest('button[data-i]'); if (!b) return; S.cur = +b.dataset.i; stepsUI(); });
+  $('btnSkip').addEventListener('click', function () { S.cur = (S.cur + 1) % STEPS.length; stepsUI(); });
+  $('btnUndo').addEventListener('click', function () {
+    for (var i = STEPS.length - 1; i >= 0; i--) { if (done(STEPS[i])) { var s = STEPS[i]; if (s.t === 'p') delete S.pts[s.k]; else delete S.box[s.k]; S.cur = i; break; } }
+    refresh();
+  });
+  $('btnClear').addEventListener('click', function () { resetMarks(); $('exBanner').hidden = true; refresh(); });
+  $('btnEx').addEventListener('click', useExample);
+  $('file').addEventListener('change', function (e) { loadFile(e.target.files[0]); e.target.value = ''; });
+  $('zIn').addEventListener('click', function () { setZoom(S.zoom + 0.5); });
+  $('zOut').addEventListener('click', function () { setZoom(S.zoom - 0.5); });
+  $('mmReal').addEventListener('input', refresh); $('pac').addEventListener('input', buildReport);
+  var em = $('empty');
+  ['dragenter', 'dragover'].forEach(function (n) { em.addEventListener(n, function (e) { e.preventDefault(); em.classList.add('drag'); }); });
+  ['dragleave', 'drop'].forEach(function (n) { em.addEventListener(n, function (e) { e.preventDefault(); em.classList.remove('drag'); }); });
+  em.addEventListener('drop', function (e) { loadFile(e.dataTransfer.files[0]); });
+  $('stage').addEventListener('dragover', function (e) { e.preventDefault(); });
+  $('stage').addEventListener('drop', function (e) { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
+
+  /* ---------- relatório ---------- */
+  function wrap(c, text, x, y, maxW, lh, draw) {
+    var words = text.split(' '), line = '', yy = y;
+    words.forEach(function (w) { var t = line ? line + ' ' + w : w; if (c.measureText(t).width > maxW && line) { if (draw) c.fillText(line, x, yy); line = w; yy += lh; } else line = t; });
+    if (line) { if (draw) c.fillText(line, x, yy); yy += lh; } return yy;
+  }
+  function buildReport() {
+    if (!S.has || !lastMetrics.length) { $('repImg').hidden = true; $('repCap').textContent = 'O relatório aparece aqui depois das marcações.'; $('btnPng').hidden = true; $('btnPrint').hidden = true; lastPng = ''; return; }
+    var W = 1400, pw = 860, ph = Math.round(pw * S.h / S.w), tx = pw + 80, tw = W - tx - 40;
+    function drawItems(c, draw) {
+      var y = 140;
+      lastMetrics.forEach(function (r) {
+        if (draw) {
+          c.fillStyle = '#6e6e73'; c.font = '500 19px Helvetica, Arial, sans-serif'; c.fillText(r.lab, tx, y + 18);
+          c.fillStyle = '#1d1d1f'; c.font = '700 30px Helvetica, Arial, sans-serif'; c.fillText(r.val, tx, y + 56);
+          if (r.st) { c.font = '600 17px Helvetica, Arial, sans-serif'; c.fillStyle = r.st === 'ok' ? '#248a3d' : '#b25000'; c.textAlign = 'right'; c.fillText(r.st === 'ok' ? 'Dentro da referência' : 'Fora da referência', tx + tw, y + 18); c.textAlign = 'left'; }
+        }
+        c.fillStyle = '#515154'; c.font = '400 20px Helvetica, Arial, sans-serif';
+        var ny = wrap(c, r.plain, tx, y + 88, tw, 27, draw); y = ny + 22;
+        if (draw) { c.strokeStyle = 'rgba(0,0,0,.12)'; c.beginPath(); c.moveTo(tx, y - 16); c.lineTo(tx + tw, y - 16); c.stroke(); }
+      });
+      return y;
+    }
+    var cv = document.createElement('canvas'), mc = document.createElement('canvas').getContext('2d');
+    var endY = drawItems(mc, false), H = Math.max(ph + 140 + 90, endY + 90);
+    cv.width = W; cv.height = H; var c = cv.getContext('2d');
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#1d1d1f'; c.font = '700 40px Helvetica, Arial, sans-serif'; c.fillText('Análise do sorriso', 40, 70);
+    c.fillStyle = '#6e6e73'; c.font = '400 22px Helvetica, Arial, sans-serif';
+    var nome = $('pac').value.trim(); c.fillText((nome ? nome + ' · ' : '') + new Date().toLocaleDateString('pt-BR'), 40, 106);
+    var ov = document.createElement('canvas'); ov.width = S.w; ov.height = S.h; var oc = ov.getContext('2d'); oc.drawImage(base, 0, 0); overlay(oc, S.w, S.h, true);
+    c.save(); c.beginPath(); if (c.roundRect) c.roundRect(40, 140, pw, ph, 18); else c.rect(40, 140, pw, ph); c.clip(); c.drawImage(ov, 40, 140, pw, ph); c.restore();
+    drawItems(c, true);
+    c.fillStyle = '#86868b'; c.font = '400 17px Helvetica, Arial, sans-serif';
+    wrap(c, 'Medidas feitas sobre fotografia, com marcação manual. Servem de apoio ao planejamento e à conversa com o paciente e não substituem o exame clínico.', 40, H - 50, W - 80, 24, true);
+    lastPng = cv.toDataURL('image/png');
+    $('repImg').src = lastPng; $('repImg').hidden = false; $('repCap').textContent = 'Pré-visualização do relatório.';
+    $('btnPng').hidden = !CAN_DOWNLOAD; $('btnPrint').hidden = !CAN_DOWNLOAD;
+  }
+  $('btnPng').addEventListener('click', function () {
+    if (!lastPng) return; var a = document.createElement('a'); a.href = lastPng; a.download = 'sorriso-relatorio.png'; document.body.appendChild(a); a.click(); a.remove();
+  });
+  $('btnPrint').addEventListener('click', function () { if (!lastPng) return; $('printImg').src = lastPng; setTimeout(function () { window.print(); }, 80); });
+  $('btnCopy').addEventListener('click', function () {
+    var lines = lastMetrics.map(function (r) { return r.lab + ': ' + r.val + ' (' + r.ref + ')'; }), box = $('csvBox'); box.hidden = false;
+    box.value = ($('pac').value.trim() ? $('pac').value.trim() + '\n' : '') + lines.join('\n'); box.select();
+    function ok() { $('btnCopy').textContent = 'Copiado'; setTimeout(function () { $('btnCopy').textContent = 'Copiar medidas'; }, 1500); }
+    function fb() { try { document.execCommand('copy'); ok(); } catch (_) {} }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(ok, fb); else fb();
+  });
+  window.__sorriso = { S: S, compute: compute };
+  stepsUI();
+})();
+
+</script>
+</body>
+</html>
