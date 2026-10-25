@@ -1,5 +1,9 @@
 # Planejador de Sorriso (planejador-sorriso)
 
+Abrir no navegador: [mborille.github.io/planejador-sorriso/planejador-sorriso.html](https://mborille.github.io/planejador-sorriso/planejador-sorriso.html)
+
+Versão arquivada e citável: [DOI 10.6084/m9.figshare.34702800](https://doi.org/10.6084/m9.figshare.34702800)
+
 Aplicativo de um arquivo só (`planejador-sorriso.html`). Abra no navegador do computador ou do celular. A foto não sai do aparelho e não precisa de internet.
 
 ## O que faz
