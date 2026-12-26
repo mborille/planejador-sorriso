@@ -6,6 +6,14 @@ Versão arquivada e citável: [DOI 10.6084/m9.figshare.34702800](https://doi.org
 
 Aplicativo de um arquivo só (`planejador-sorriso.html`). Abra no navegador do computador ou do celular. A foto não sai do aparelho e não precisa de internet.
 
+## Documentação técnica e citação / Technical documentation and citation
+
+- **Página oficial / Official project page:** [Acessar / Open](https://www.lentedecontatodental.poa.br/planejador-sorriso/)
+- **Preprint técnico / Technical preprint (Zenodo):** [DOI 10.5281/zenodo.25636821](https://doi.org/10.5281/zenodo.25636821)
+- **Software arquivado / Archived software (Figshare):** [DOI 10.6084/m9.figshare.34702800](https://doi.org/10.6084/m9.figshare.34702800)
+
+Use o DOI do software para citar o programa e o DOI do preprint para citar seu texto descritivo. O preprint está em acesso aberto (CC BY 4.0), não foi revisado por pares e não demonstra validação clínica.
+
 ## O que faz
 
 Você marca na foto frontal os pontos do rosto e dos dentes, e o programa calcula:
