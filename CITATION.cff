@@ -7,6 +7,7 @@ date-released: 2026-10-19
 doi: 10.6084/m9.figshare.34702800
 license: MIT
 repository-code: "https://github.com/mborille/planejador-sorriso"
+url: "https://www.lentedecontatodental.poa.br/planejador-sorriso/"
 authors:
   - family-names: Borille
     given-names: Marcelo Barboza
@@ -18,3 +19,18 @@ keywords:
   - corredor bucal
   - lentes de contato dentais
 abstract: "Aplicativo HTML de um arquivo só para marcar pontos em uma foto frontal do sorriso e obter proporções dentárias, linha média, linha do sorriso, corredor bucal e relatório para o paciente."
+references:
+  - type: article
+    status: preprint
+    title: "A manual landmark-based smile analysis and reporting tool for frontal photographs"
+    authors:
+      - family-names: Borille
+        given-names: Marcelo Barboza
+        orcid: "https://orcid.org/0009-0000-5422-207X"
+    year: 2026
+    doi: 10.5281/zenodo.25636821
+    url: "https://doi.org/10.5281/zenodo.25636821"
+    publisher:
+      name: Zenodo
+    license: CC-BY-4.0
+    notes: "Technical preprint describing this software; not peer reviewed."
