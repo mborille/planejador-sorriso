@@ -1,0 +1,51 @@
+{
+  "@context": "https://w3id.org/codemeta/3.1",
+  "@type": "SoftwareSourceCode",
+  "name": "Planejador de Sorriso: medidas sobre foto e relatório para o paciente",
+  "identifier": "https://doi.org/10.6084/m9.figshare.34702800",
+  "description": "Aplicativo HTML de um arquivo só para marcar pontos em uma foto frontal do sorriso e obter proporções dentárias, linha média, linha do sorriso, corredor bucal e relatório para o paciente.",
+  "codeRepository": "https://github.com/mborille/planejador-sorriso",
+  "url": "https://www.lentedecontatodental.poa.br/planejador-sorriso/",
+  "license": "https://spdx.org/licenses/MIT.html",
+  "author": [
+    {
+      "@type": "Person",
+      "@id": "https://orcid.org/0009-0000-5422-207X",
+      "givenName": "Marcelo Barboza",
+      "familyName": "Borille"
+    }
+  ],
+  "datePublished": "2026-10-19",
+  "version": "0.1.0",
+  "programmingLanguage": [
+    "JavaScript"
+  ],
+  "runtimePlatform": "Web browser",
+  "keywords": [
+    "planejamento do sorriso",
+    "linha média",
+    "linha do sorriso",
+    "corredor bucal",
+    "lentes de contato dentais"
+  ],
+  "referencePublication": {
+    "@type": "ScholarlyArticle",
+    "@id": "https://doi.org/10.5281/zenodo.25636821",
+    "identifier": "https://doi.org/10.5281/zenodo.25636821",
+    "name": "A manual landmark-based smile analysis and reporting tool for frontal photographs",
+    "url": "https://doi.org/10.5281/zenodo.25636821",
+    "description": "Technical preprint describing this software; not peer reviewed.",
+    "author": [
+      {
+        "@type": "Person",
+        "@id": "https://orcid.org/0009-0000-5422-207X",
+        "givenName": "Marcelo Barboza",
+        "familyName": "Borille"
+      }
+    ],
+    "license": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "relatedLink": [
+    "https://www.lentedecontatodental.poa.br/planejador-sorriso/"
+  ]
+}
